@@ -20,6 +20,7 @@
     --sans: "Figtree", system-ui, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { height: 100%; overflow: hidden; background: var(--navy); }
   body { color: var(--cream); font-family: var(--sans); }
 
@@ -116,6 +117,7 @@
   /* Sideways photo: a wide polaroid */
   .wide { --w: min(90vw, 440px, calc((100svh - 200px) * 1.09)); aspect-ratio: 1.09; border-radius: 1.6%; }
   .wide .picture { left: 5%; top: 6%; width: 90%; height: 73.6%; }
+  .caption span { display: block; }
   .wide .caption { top: 81%; font-size: 8.4cqw; }
 
   .next {
@@ -507,8 +509,25 @@
     const img = make("img", "", holder);
     img.src = m.photo; img.alt = m.caption;
     make("div", "developing", holder);
-    make("div", "caption", card, m.caption);
+    make("span", "", make("div", "caption", card), m.caption);
   });
+
+  // Shrink a caption until it fits its polaroid on two lines at most.
+  function fitCaptions() {
+    document.querySelectorAll(".caption").forEach(box => {
+      const text = box.firstElementChild;
+      let size = box.parentElement.classList.contains("wide") ? 8.4 : 10.5;
+      const fits = () => {
+        const line = parseFloat(getComputedStyle(box).lineHeight);
+        return text.offsetHeight <= Math.min(box.clientHeight, line * 2.3) && text.scrollWidth <= box.clientWidth;
+      };
+      do { box.style.fontSize = size + "cqw"; size -= .3; } while (!fits() && size > 5);
+    });
+  }
+  fitCaptions();
+  document.fonts.ready.then(fitCaptions);
+  document.fonts.addEventListener("loadingdone", fitCaptions);
+  addEventListener("resize", fitCaptions);
 
   const canvas = $("sky"), ctx = canvas.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
